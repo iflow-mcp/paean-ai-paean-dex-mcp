@@ -1,0 +1,43 @@
+{
+  "name": "paean-dex-mcp",
+  "version": "0.1.0",
+  "description": "DEX trading MCP server — autonomous token swaps on Base (Uniswap v3) & Solana (Jupiter) for AI agents",
+  "author": "Paean AI <dev@paean.ai>",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "paean-dex-mcp": "dist/index.js" },
+  "main": "./dist/index.js",
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc && node dist/index.js",
+    "prepublishOnly": "tsc"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.13.0",
+    "@solana/web3.js": "^1.98.0",
+    "bs58": "^6.0.0",
+    "viem": "^2.23.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": { "node": ">=20.0.0" },
+  "keywords": [
+    "mcp",
+    "dex",
+    "swap",
+    "uniswap",
+    "jupiter",
+    "base",
+    "solana",
+    "defi",
+    "ai-agent",
+    "paean",
+    "model-context-protocol",
+    "trading"
+  ]
+}

@@ -1,0 +1,17 @@
+# Source (published via dist/ only)
+src/
+
+# Dev config
+tsconfig.json
+.env
+.env.*
+.gitignore
+
+# Scripts
+scripts/
+
+# Dev dependencies artifacts
+node_modules/
+*.log
+coverage/
+.DS_Store
