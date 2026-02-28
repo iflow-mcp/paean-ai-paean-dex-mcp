@@ -6,6 +6,8 @@ import {
   LAMPORTS_PER_SOL,
 } from '@solana/web3.js';
 import bs58 from 'bs58';
+import { mnemonicToSeedSync } from '@scure/bip39';
+import { derivePath } from 'ed25519-hd-key';
 import type {
   ChainConfig,
   ChainProvider,
@@ -103,6 +105,11 @@ export class SolanaChainProvider implements ChainProvider {
     if (config.privateKey) {
       const decoded = bs58.decode(config.privateKey);
       this.keypair = Keypair.fromSecretKey(decoded);
+    } else if (config.mnemonic) {
+      const seed = mnemonicToSeedSync(config.mnemonic);
+      const path = config.hdPath ?? "m/44'/501'/0'/0'";
+      const derived = derivePath(path, Buffer.from(seed).toString('hex'));
+      this.keypair = Keypair.fromSeed(derived.key);
     }
   }
 
@@ -276,7 +283,7 @@ export class SolanaChainProvider implements ChainProvider {
     deadlineMinutes = 20,
   ): Promise<SwapResult> {
     if (!this.keypair) {
-      throw new Error('No private key configured. Set DEX_PRIVATE_KEY_SOLANA to execute swaps.');
+      throw new Error('No wallet configured. Set DEX_PRIVATE_KEY_SOLANA or DEX_MNEMONIC to execute swaps.');
     }
 
     const [inMeta, outMeta] = await Promise.all([

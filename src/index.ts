@@ -14,18 +14,24 @@ function buildProviders(): Map<ChainId, ChainProvider> {
   const network = (env('DEX_NETWORK') ?? 'mainnet') as 'mainnet' | 'testnet';
   const providers = new Map<ChainId, ChainProvider>();
 
+  const slippageBps = env('DEX_SLIPPAGE_BPS') ? parseInt(env('DEX_SLIPPAGE_BPS')!, 10) : undefined;
+
   const baseConfig: ChainConfig = {
     network,
     rpcUrl: env('DEX_RPC_URL_BASE'),
     privateKey: env('DEX_PRIVATE_KEY_BASE'),
-    slippageBps: env('DEX_SLIPPAGE_BPS') ? parseInt(env('DEX_SLIPPAGE_BPS')!, 10) : undefined,
+    mnemonic: env('DEX_MNEMONIC'),
+    hdPath: env('DEX_HD_PATH_BASE'),
+    slippageBps,
   };
 
   const solanaConfig: ChainConfig = {
     network,
     rpcUrl: env('DEX_RPC_URL_SOLANA'),
     privateKey: env('DEX_PRIVATE_KEY_SOLANA'),
-    slippageBps: env('DEX_SLIPPAGE_BPS') ? parseInt(env('DEX_SLIPPAGE_BPS')!, 10) : undefined,
+    mnemonic: env('DEX_MNEMONIC'),
+    hdPath: env('DEX_HD_PATH_SOLANA'),
+    slippageBps,
   };
 
   // Both providers work in read-only mode without a private key

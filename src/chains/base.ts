@@ -12,7 +12,8 @@ import {
   type WalletClient,
 } from 'viem';
 import { base, baseSepolia } from 'viem/chains';
-import { privateKeyToAccount } from 'viem/accounts';
+import { privateKeyToAccount, mnemonicToAccount } from 'viem/accounts';
+import type { HDAccount, PrivateKeyAccount } from 'viem/accounts';
 import type {
   ChainConfig,
   ChainProvider,
@@ -149,7 +150,7 @@ export class BaseChainProvider implements ChainProvider {
   readonly chainId = 'base' as const;
   private publicClient: PublicClient;
   private walletClient?: WalletClient;
-  private account?: ReturnType<typeof privateKeyToAccount>;
+  private account?: PrivateKeyAccount | HDAccount;
   private addrs: typeof MAINNET;
   private network: 'mainnet' | 'testnet';
 
@@ -171,6 +172,12 @@ export class BaseChainProvider implements ChainProvider {
         ? config.privateKey as Hex
         : `0x${config.privateKey}` as Hex;
       this.account = privateKeyToAccount(pk);
+    } else if (config.mnemonic) {
+      const path = (config.hdPath ?? "m/44'/60'/0'/0/0") as `m/44'/60'/${string}`;
+      this.account = mnemonicToAccount(config.mnemonic, { path });
+    }
+
+    if (this.account) {
       this.walletClient = createWalletClient({
         account: this.account,
         chain,
@@ -377,7 +384,7 @@ export class BaseChainProvider implements ChainProvider {
     deadlineMinutes = 20,
   ): Promise<SwapResult> {
     if (!this.walletClient || !this.account) {
-      throw new Error('No private key configured. Set DEX_PRIVATE_KEY_BASE to execute swaps.');
+      throw new Error('No wallet configured. Set DEX_PRIVATE_KEY_BASE or DEX_MNEMONIC to execute swaps.');
     }
 
     const tokenIn = inputToken as Address;

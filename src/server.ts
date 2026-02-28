@@ -173,7 +173,7 @@ export function createServer(
 
   server.tool(
     'execute_swap',
-    'Execute a token swap on the DEX. Requires DEX_PRIVATE_KEY_BASE (Base) or DEX_PRIVATE_KEY_SOLANA (Solana) to be configured. Always call get_swap_quote first to confirm the trade details. Returns the transaction hash and explorer URL.',
+    'Execute a token swap on the DEX. Requires a wallet: set DEX_PRIVATE_KEY_BASE/DEX_PRIVATE_KEY_SOLANA or DEX_MNEMONIC. Always call get_swap_quote first to confirm the trade details. Returns the transaction hash and explorer URL.',
     {
       chain: CHAIN_ENUM.optional().describe('Chain to swap on. Defaults to the configured default chain.'),
       input_token: z.string().describe('Input token address.'),
@@ -186,8 +186,8 @@ export function createServer(
       const provider = getProvider(args.chain);
       if (!provider.getWalletAddress()) {
         return err(
-          `No private key configured for ${args.chain ?? defaultChain}. ` +
-          `Set DEX_PRIVATE_KEY_BASE or DEX_PRIVATE_KEY_SOLANA environment variable.`,
+          `No wallet configured for ${args.chain ?? defaultChain}. ` +
+          `Set DEX_PRIVATE_KEY_BASE/DEX_PRIVATE_KEY_SOLANA or DEX_MNEMONIC environment variable.`,
         );
       }
       try {

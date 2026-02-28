@@ -13,9 +13,9 @@
 - **Solana** — Jupiter aggregator v6 (optimal routing across all major DEXes)
 
 **Privacy-first design:**
-- Private keys are read exclusively from environment variables
-- Keys are never logged, returned in tool outputs, or exposed in any way
-- Works in read-only mode (price queries, quotes, balances) without any private key
+- Private keys and mnemonics are read exclusively from environment variables
+- Secrets are never logged, returned in tool outputs, or exposed in any way
+- Works in read-only mode (price queries, quotes, balances) without any wallet configured
 
 ---
 
@@ -30,7 +30,7 @@ npm install -g paean-dex-mcp
 paean-dex-mcp
 ```
 
-With environment variables:
+With a private key:
 
 ```bash
 DEX_PRIVATE_KEY_BASE=0xabc...  \
@@ -39,19 +39,72 @@ DEX_NETWORK=mainnet            \
 npx paean-dex-mcp
 ```
 
+Or with a mnemonic (same seed for both chains):
+
+```bash
+DEX_MNEMONIC="word1 word2 word3 ... word12" \
+DEX_NETWORK=mainnet                         \
+npx paean-dex-mcp
+```
+
 ---
 
-## Environment variables
+## Wallet Configuration
+
+The server supports two wallet modes. **Private keys take precedence** — if both a private key and a mnemonic are set for the same chain, the private key is used.
+
+### Option A: Private Keys (direct)
+
+Set a separate private key per chain. Best for agents with dedicated hot-wallets.
+
+```bash
+DEX_PRIVATE_KEY_BASE=0xabc...    # Hex private key for Base (EVM)
+DEX_PRIVATE_KEY_SOLANA=5Kb8...   # Base58 private key for Solana
+```
+
+### Option B: Mnemonic (HD wallet)
+
+Set a single BIP-39 mnemonic phrase to derive wallets for both chains. Compatible with Phantom, MetaMask, and other HD wallets.
+
+```bash
+DEX_MNEMONIC="abandon abandon abandon ... about"   # 12 or 24 words
+DEX_HD_PATH_BASE="m/44'/60'/0'/0/0"                 # optional, default shown
+DEX_HD_PATH_SOLANA="m/44'/501'/0'/0'"                # optional, default shown
+```
+
+Default derivation paths:
+- **Base (EVM):** `m/44'/60'/0'/0/0` — standard Ethereum/MetaMask path (first account)
+- **Solana:** `m/44'/501'/0'/0'` — standard Phantom/Solflare path (first account)
+
+To use a different account index, change the last number, e.g. `m/44'/60'/0'/0/1` for the second Base account.
+
+### Mixing modes
+
+You can use a private key for one chain and a mnemonic for the other:
+
+```bash
+DEX_PRIVATE_KEY_BASE=0xabc...                        # direct key for Base
+DEX_MNEMONIC="abandon abandon abandon ... about"     # mnemonic for Solana
+```
+
+---
+
+## Environment Variables
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `DEX_PRIVATE_KEY_BASE` | For swaps only | — | Hex private key (`0x…`) for Base |
-| `DEX_PRIVATE_KEY_SOLANA` | For swaps only | — | Base58 private key for Solana |
+| `DEX_PRIVATE_KEY_BASE` | For swaps† | — | Hex private key (`0x…`) for Base |
+| `DEX_PRIVATE_KEY_SOLANA` | For swaps† | — | Base58 private key for Solana |
+| `DEX_MNEMONIC` | For swaps† | — | BIP-39 mnemonic phrase (12 or 24 words) |
+| `DEX_HD_PATH_BASE` | No | `m/44'/60'/0'/0/0` | HD derivation path for Base wallet |
+| `DEX_HD_PATH_SOLANA` | No | `m/44'/501'/0'/0'` | HD derivation path for Solana wallet |
 | `DEX_NETWORK` | No | `mainnet` | `mainnet` or `testnet` |
 | `DEX_DEFAULT_CHAIN` | No | `base` | Default chain: `base` or `solana` |
 | `DEX_RPC_URL_BASE` | No | `https://mainnet.base.org` | Custom Base RPC endpoint |
 | `DEX_RPC_URL_SOLANA` | No | `https://api.mainnet-beta.solana.com` | Custom Solana RPC endpoint |
 | `DEX_SLIPPAGE_BPS` | No | `50` | Default slippage in basis points (50 = 0.5%) |
+
+† At least one of `DEX_PRIVATE_KEY_*` or `DEX_MNEMONIC` is needed to execute swaps. Without any wallet, the server runs in **read-only mode** (price queries, quotes, balances).
 
 **Testnet defaults** (`DEX_NETWORK=testnet`):
 - Base Sepolia RPC: `https://sepolia.base.org`
@@ -205,6 +258,24 @@ Add to `paeanclaw.config.json`:
 }
 ```
 
+Or use a mnemonic to derive both wallets from one seed:
+
+```json
+{
+  "mcpServers": {
+    "dex": {
+      "command": "npx",
+      "args": ["-y", "paean-dex-mcp"],
+      "env": {
+        "DEX_MNEMONIC": "${WALLET_MNEMONIC}",
+        "DEX_NETWORK": "mainnet",
+        "DEX_DEFAULT_CHAIN": "base"
+      }
+    }
+  }
+}
+```
+
 Tools are available as `dex__get_swap_quote`, `dex__execute_swap`, etc.
 
 ### ai-paean-cli
@@ -245,6 +316,23 @@ npx dotenv-cli paean
       "args": ["-y", "paean-dex-mcp"],
       "env": {
         "DEX_PRIVATE_KEY_BASE": "0xYourHexKey",
+        "DEX_NETWORK": "mainnet"
+      }
+    }
+  }
+}
+```
+
+Or with a mnemonic:
+
+```json
+{
+  "mcpServers": {
+    "dex": {
+      "command": "npx",
+      "args": ["-y", "paean-dex-mcp"],
+      "env": {
+        "DEX_MNEMONIC": "word1 word2 word3 ... word12",
         "DEX_NETWORK": "mainnet"
       }
     }
@@ -306,10 +394,11 @@ Use `list_common_tokens` to get the full curated list from within the MCP.
 
 ## Security notes
 
-- **Never set private keys in config files that are committed to version control.** Use environment variables or a secrets manager.
+- **Never commit private keys or mnemonics to version control.** Use environment variables or a secrets manager.
 - The server runs with `--no-server-sent-events`; it uses stdio only, so it never opens a network port.
 - `execute_swap` requires explicit confirmation of amount, tokens, and chain — it cannot be called without full parameters.
 - `get_swap_quote` is always available to verify trade details before committing.
+- When using a mnemonic, the derived private keys exist only in memory and are never persisted or exposed.
 
 ---
 
